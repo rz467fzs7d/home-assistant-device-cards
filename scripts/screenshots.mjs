@@ -4,7 +4,7 @@ import { mkdir, readFile } from "node:fs/promises";
 // Render the real cards with synthetic entities, never a household dashboard.
 const names = ["close", "power", "lightbulb", "speaker-multiple", "speaker",
   "skip-previous", "skip-next", "play", "pause", "volume-off", "volume-high",
-  "information-outline", "television"];
+  "information-outline", "television", "water-check"];
 const icons = Object.fromEntries(await Promise.all(names.map(async name => {
   const response = await fetch(`https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${name}.svg`);
   if (!response.ok) throw new Error(`Cannot load MDI icon ${name}: ${response.status}`);
@@ -46,6 +46,26 @@ try {
       "media_player.mini_right": { state: "paused", attributes: {} },
       "media_player.tv": { state: "on", attributes: {} },
     };
+    const wp = "demo_purifier";
+    for (const slug of ["holiday_mode_p_2_5", "do_not_disturb_p_5_12", "antifreeze_remind_p_5_13", "low_temp_rinse_p_5_14", "water_guard_p_17_1", "child_lock_p_18_1"]) states[`switch.${wp}_${slug}`] = { state: slug.startsWith("water_guard") ? "on" : "off", attributes: {} };
+    states[`select.${wp}_rinse_mode_p_16_1`] = { state: "Default", attributes: { options: ["Water quality", "Default", "Water saving"] } };
+    states[`select.${wp}_lock_mode_p_18_2`] = { state: "Above-temp", attributes: { options: ["Above-temp", "All-temp"] } };
+    states[`select.${wp}_standby_p_20_1`] = { state: "60", attributes: { options: ["60", "180", "300"] } };
+    states[`sensor.${wp}_status_p_2_3`] = { state: "Standby", attributes: {} };
+    states[`sensor.${wp}_fault_p_2_1`] = { state: "0", attributes: {} };
+    states[`sensor.${wp}_temperature_p_2_4`] = { state: "22", attributes: { unit_of_measurement: "°C" } };
+    states[`sensor.${wp}_tds_in_p_4_1`] = { state: "201", attributes: { unit_of_measurement: "ppm" } };
+    states[`sensor.${wp}_tds_out_p_4_2`] = { state: "20", attributes: { unit_of_measurement: "ppm" } };
+    states[`sensor.${wp}_use_time_p_5_3`] = { state: "16", attributes: { unit_of_measurement: "s" } };
+    states[`sensor.${wp}_flow_out_p_5_4`] = { state: "548", attributes: {} };
+    states[`sensor.${wp}_flow_in_p_5_5`] = { state: "662", attributes: {} };
+    states[`sensor.${wp}_cumu_flow_out_p_5_8`] = { state: "13120", attributes: {} };
+    states[`sensor.${wp}_cumu_flow_in_p_5_9`] = { state: "23302", attributes: {} };
+    states[`sensor.${wp}_cumu_time_p_5_10`] = { state: "551", attributes: { unit_of_measurement: "s" } };
+    for (const [siid, life, days] of [[3, 82, 540], [9, 64, 1170], [10, 21, 150]]) {
+      states[`sensor.${wp}_filter_life_level_p_${siid}_1`] = { state: String(life), attributes: { unit_of_measurement: "%" } };
+      states[`sensor.${wp}_filter_left_time_p_${siid}_2`] = { state: String(days), attributes: { unit_of_measurement: "d" } };
+    }
     const labels = ["Monitor", "Desk Lamp", "Charger", "Speaker", "Printer", "Spare"];
     const entities = labels.map((name, i) => {
       const entity = `${i === 1 ? "light" : "switch"}.demo_${i}`;
@@ -59,6 +79,7 @@ try {
       ["HomePod Mini Stereo", { type: "homepod-stereo-card", name: "HomePod Mini", entity: "media_player.mini", speakers: ["media_player.mini_left", "media_player.mini_right"], model: "mini" }],
       ["Apple Theater", { type: "apple-theater-card", name: "Apple Theater", entity: "media_player.theater", television: "media_player.tv", speakers: ["media_player.left", "media_player.right"], model: "homepod" }],
       ["General Speaker Stereo", { type: "general-speaker-stereo-card", name: "Speaker Stereo", entity: "media_player.sonos" }],
+      ["Water Purifier", { type: "water-purifier-card", name: "Water Purifier", entity_prefix: wp }],
     ];
     for (const [label, config] of examples) {
       const section = document.createElement("section");
@@ -75,13 +96,14 @@ try {
     ["power-strip-card", "power-strip-controls"],
     ["homepod-stereo-card", "homepod-stereo-controls"],
     ["apple-theater-card", "apple-theater-controls"],
+    ["water-purifier-card", "water-purifier-controls"],
   ]) {
     const card = page.locator(type).first();
     await card.locator(".entry").click();
     await card.locator("dialog").screenshot({ path: `docs/images/${filename}.png` });
     await page.keyboard.press("Escape");
   }
-  console.log("Saved four demo screenshots to docs/images/");
+  console.log("Saved demo screenshots to docs/images/");
 } finally {
   await browser.close();
 }

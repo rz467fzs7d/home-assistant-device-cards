@@ -18,6 +18,7 @@ Dashboard cards for devices already connected to Home Assistant.
 | [Powered toilet seats](docs/guide.md#toilet-seat) | `custom:toilet-seat-card` |
 | [PETKIT litter boxes](docs/guide.md#petkit-litter-box) | `custom:petkit-litter-card` |
 | [AdGuard Home](docs/guide.md#adguard-home) | `custom:adguard-card` |
+| [Water purifiers](docs/guide.md#water-purifier) | `custom:water-purifier-card` |
 
 For a theater with mixed HomePods, set `speaker_models` in the same order as
 `speakers`, for example `[homepod, homepod, mini, mini]`. For Apple TV with a

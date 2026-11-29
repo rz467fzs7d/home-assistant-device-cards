@@ -517,6 +517,27 @@ binding with `<suffix>_entity`, for example `protection_entity: switch.my_dns` o
 `average_processing_speed_entity: sensor.my_dns_latency`. Statistics retain the
 integration's reporting period; they are not assumed to be daily counts.
 
+## Water Purifier
+
+`custom:water-purifier-card` controls a Xiaomi Home (Yunmi) water purifier.
+The tile shows the working status and TDS readings. Tapping it opens a dialog
+with filter life, the switches and selects (holiday mode, do-not-disturb,
+antifreeze reminder, low-temperature rinse, water guard, child lock, rinse
+mode, lock mode, standby time) and the live readings.
+
+![Water Purifier controls](images/water-purifier-controls.png)
+
+```yaml
+type: custom:water-purifier-card
+name: Water Purifier
+entity_prefix: yunmi_cn_974468984_lx21
+```
+
+`entity_prefix` is the shared part of the entity ids, without the domain and
+the trailing property name. Any single entity can be replaced with
+`<key>_entity`, for example `child_lock_entity: switch.my_child_lock`. The
+entity must belong to the expected domain.
+
 ## Development
 
 ```sh

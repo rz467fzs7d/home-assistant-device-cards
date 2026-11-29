@@ -12,6 +12,8 @@ import "./cards/plant-monitor-card.js";
 import "./cards/plant-monitor-editor.js";
 import "./cards/adguard-card.js";
 import "./cards/adguard-editor.js";
+import "./cards/water-purifier-card.js";
+import "./cards/water-purifier-editor.js";
 import "./cards/toilet-seat-card.js";
 import "./cards/toilet-seat-editor.js";
 import "./cards/petkit-litter-card.js";
