@@ -34,6 +34,16 @@ try {
       assert.equal(await dialog.evaluate(n => n.open), true);
       assert.equal(await dialog.evaluate(n => n.scrollWidth <= n.clientWidth), true);
       await page.screenshot({ path: `test-results/water-purifier-dialog-${width}-${dark}.png` });
+      const settings = page.locator('water-purifier-card details.settings');
+      const usage = page.locator('water-purifier-card details.usage');
+      assert.equal(await settings.evaluate(n => n.open), false);
+      assert.equal(await usage.evaluate(n => n.open), false);
+      assert.equal(await page.locator('water-purifier-card [data-control="child_lock"]').isVisible(), false);
+      await settings.locator('summary').click();
+      assert.equal(await page.locator('water-purifier-card [data-control="child_lock"]').isVisible(), true);
+      await usage.locator('summary').click();
+      assert.equal(await dialog.evaluate(n => n.scrollWidth <= n.clientWidth), true);
+      await page.screenshot({ path: `test-results/water-purifier-expanded-${width}-${dark}.png` });
       if (width === 390 && !dark) {
         await page.locator('water-purifier-card [data-control="child_lock"]').click();
         assert.deepEqual(await page.evaluate(() => window.calls), [["switch", "turn_on", { entity_id: "switch.yunmi_cn_974468984_lx21_child_lock_p_18_1" }]]);

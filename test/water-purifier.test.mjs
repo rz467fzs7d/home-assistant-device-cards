@@ -50,6 +50,23 @@ test("switch and select send the expected service calls", async () => {
   ]);
 });
 
+test("keeps switches and usage behind closed disclosures", () => {
+  const { card, calls } = setup();
+  const root = card.shadowRoot;
+  const settings = root.querySelector('details.settings');
+  const usage = root.querySelector('details.usage');
+  assert.ok(settings, "settings need a disclosure instead of exposed switches");
+  assert.ok(usage, "usage needs a disclosure instead of a long readings list");
+  assert.equal(settings.open, false);
+  assert.equal(usage.open, false);
+  assert.equal(settings.querySelectorAll('input[role="switch"]').length, 6);
+  assert.equal(settings.querySelectorAll('select').length, 3);
+  assert.deepEqual([...root.querySelectorAll('.metrics [data-metric]')].map(row => row.dataset.metric),
+    ['temperature', 'tds_in', 'tds_out']);
+  assert.equal(usage.querySelectorAll('[data-metric]').length, 6);
+  assert.equal(calls.length, 0);
+});
+
 test("shows English option labels but keeps raw option values", () => {
   const { card } = setup();
   const labels = [...card.shadowRoot.querySelectorAll('[data-select="rinse_mode"] option')].map(o => [o.value, o.textContent]);
