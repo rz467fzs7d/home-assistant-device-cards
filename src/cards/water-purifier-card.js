@@ -211,8 +211,6 @@ class WaterPurifierCard extends HTMLElement {
       row.querySelector(".value").textContent = life.value;
       row.querySelector(".unit").textContent = life.unit;
       row.querySelector(".days").textContent = days.valid ? `${days.value} ${days.unit}`.trim() : "";
-      const bar = row.querySelector(".bar span");
-      bar.style.width = `${life.valid ? Math.max(0, Math.min(100, Number(this.state(`filter_${id}_life`).state))) : 0}%`;
       row.classList.toggle("low", life.valid && Number(this.state(`filter_${id}_life`).state) <= 10);
       row.disabled = !this.state(`filter_${id}_life`);
     }
@@ -238,7 +236,7 @@ class WaterPurifierCard extends HTMLElement {
     usage.innerHTML = "<summary>Usage details</summary>";
     settings.after(usage);
     const disclosureStyle = document.createElement("style");
-    disclosureStyle.textContent = "details{border-top:1px solid var(--divider-color,#eee);margin-top:12px}summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:500}summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}";
+    disclosureStyle.textContent = "details{border-top:1px solid var(--divider-color,#eee);margin-top:12px}summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:500}summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}.filter{grid-template-columns:minmax(0,1fr) auto}.filter.low .reading{color:var(--error-color,#c62828)}";
     root.append(disclosureStyle);
     for (const selector of [".name", ".title"]) {
       const el = root.querySelector(selector);
@@ -254,7 +252,7 @@ class WaterPurifierCard extends HTMLElement {
       const row = document.createElement("button");
       row.className = "filter";
       row.dataset.filter = id;
-      row.innerHTML = `<span class="metric-label">${label}</span><span class="bar"><span></span></span><span class="reading"><span class="value"></span><span class="unit"></span> <span class="days"></span></span>`;
+      row.innerHTML = `<span class="metric-label">${label}</span><span class="reading"><span class="value"></span><span class="unit"></span> <span class="days"></span></span>`;
       row.onclick = () => this.moreInfo(`filter_${id}_life`);
       root.querySelector(".filters").append(row);
     }

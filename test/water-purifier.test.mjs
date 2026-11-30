@@ -37,6 +37,8 @@ test("registers and summarises status, TDS and lowest filter", () => {
   assert.match(card.shadowRoot.querySelector(".summary").textContent, /TDS 201 → 20 · Filter 100%/);
   assert.equal(card.shadowRoot.querySelectorAll('input[role="switch"]').length, 6);
   assert.equal(card.shadowRoot.querySelectorAll(".filter").length, 3);
+  assert.equal(card.shadowRoot.querySelectorAll(".filter .bar").length, 0);
+  assert.match(card.shadowRoot.querySelector('[data-filter="ro200g"]').textContent, /100% 730 d/);
   assert.equal(calls.length, 0);
 });
 

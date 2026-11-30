@@ -1,7 +1,8 @@
 # Water Purifier
 
 The detail dialog keeps filter life, water temperature and inlet/outlet TDS
-visible. Settings and usage details start collapsed, so occasional controls do
+visible, with filter percentages and remaining days instead of duplicate progress
+bars. Settings and usage details start collapsed, so occasional controls do
 not crowd the daily readings.
 
 Expand **Settings** for the existing six switches and three mode selectors.
