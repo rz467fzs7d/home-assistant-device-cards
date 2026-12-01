@@ -236,7 +236,17 @@ class WaterPurifierCard extends HTMLElement {
     usage.innerHTML = "<summary>Usage details</summary>";
     settings.after(usage);
     const disclosureStyle = document.createElement("style");
-    disclosureStyle.textContent = "details{border-top:1px solid var(--divider-color,#eee);margin-top:12px}summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:500}summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}.filter{grid-template-columns:minmax(0,1fr) auto}.filter.low .reading{color:var(--error-color,#c62828)}";
+    disclosureStyle.textContent = `
+      details{border-top:1px solid var(--divider-color,#eee);margin-top:12px}
+      summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:500}
+      summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
+      .reading{font-variant-numeric:tabular-nums}
+      .metric .reading{display:grid;grid-template-columns:9ch 3ch;gap:4px;max-width:none;flex-shrink:0;align-items:baseline}
+      .filter{grid-template-columns:minmax(0,1fr) auto}
+      .filter .reading{display:grid;grid-template-columns:9ch 2ch 8ch;gap:4px;align-items:baseline}
+      .reading .unit{text-align:left}
+      .filter.low .reading{color:var(--error-color,#c62828)}
+    `;
     root.append(disclosureStyle);
     for (const selector of [".name", ".title"]) {
       const el = root.querySelector(selector);

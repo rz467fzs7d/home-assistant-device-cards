@@ -33,6 +33,23 @@ try {
       const dialog = page.locator("water-purifier-card dialog");
       assert.equal(await dialog.evaluate(n => n.open), true);
       assert.equal(await dialog.evaluate(n => n.scrollWidth <= n.clientWidth), true);
+      const columns = await page.locator('water-purifier-card').evaluate(card => {
+        const root = card.shadowRoot;
+        const edges = selector => [...root.querySelectorAll(selector)].map(n => {
+          const r = n.getBoundingClientRect();
+          return { left: r.left, right: r.right };
+        });
+        return {
+          readings: edges('.metrics .value'), units: edges('.metrics .unit'),
+          filters: edges('.filter .value'), days: edges('.filter .days'),
+        };
+      });
+      for (const key of ['readings', 'filters', 'days']) {
+        assert.ok(Math.max(...columns[key].map(r => r.right)) - Math.min(...columns[key].map(r => r.right)) < 1,
+          `${key} values must share a right-aligned column`);
+      }
+      assert.ok(Math.max(...columns.units.map(r => r.left)) - Math.min(...columns.units.map(r => r.left)) < 1,
+        'reading units must share a fixed column');
       await page.screenshot({ path: `test-results/water-purifier-dialog-${width}-${dark}.png` });
       const settings = page.locator('water-purifier-card details.settings');
       const usage = page.locator('water-purifier-card details.usage');
