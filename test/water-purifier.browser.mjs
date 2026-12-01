@@ -50,6 +50,9 @@ try {
       }
       assert.ok(Math.max(...columns.units.map(r => r.left)) - Math.min(...columns.units.map(r => r.left)) < 1,
         'reading units must share a fixed column');
+      assert.equal(await page.locator('water-purifier-card .metrics .unit').evaluateAll(nodes =>
+        nodes.every(n => getComputedStyle(n).whiteSpace === 'nowrap')), true,
+        'units must never wrap under the HA theme font');
       await page.screenshot({ path: `test-results/water-purifier-dialog-${width}-${dark}.png` });
       const settings = page.locator('water-purifier-card details.settings');
       const usage = page.locator('water-purifier-card details.usage');
