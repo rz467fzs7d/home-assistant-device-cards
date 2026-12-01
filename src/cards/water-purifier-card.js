@@ -16,9 +16,9 @@ export const waterPurifierSelects = [
 ];
 
 export const waterPurifierMetrics = [
-  ["temperature", "Water Temperature", "temperature_p_2_4"],
-  ["tds_in", "Tap Water TDS", "tds_in_p_4_1", "ppm"],
-  ["tds_out", "Purified Water TDS", "tds_out_p_4_2", "ppm"],
+  ["tds_out", "Purified TDS", "tds_out_p_4_2", "ppm"],
+  ["tds_in", "Tap TDS", "tds_in_p_4_1", "ppm"],
+  ["temperature", "Temperature", "temperature_p_2_4"],
   ["use_time", "Current Duration", "use_time_p_5_3", "s"],
   ["flow_out", "Current Purified Volume", "flow_out_p_5_4", "mL"],
   ["flow_in", "Current Inlet Volume", "flow_in_p_5_5", "mL"],
@@ -155,14 +155,22 @@ class WaterPurifierCard extends HTMLElement {
     const fault = this.state("fault")?.state;
     const faulty = this.available("fault") && Number(fault) !== 0;
     root.querySelectorAll(".status").forEach((node) => { node.textContent = faulty ? `${status} · Fault ${fault}` : status; });
-    root.querySelector(".shield").classList.toggle("active", this.available("status") && !faulty);
-    root.querySelector(".shield").classList.toggle("fault", faulty);
+    root.querySelectorAll(".shield").forEach(node => {
+      node.classList.toggle("active", this.available("status") && !faulty);
+      node.classList.toggle("fault", faulty);
+    });
 
     const tdsIn = this.reading("tds_in"), tdsOut = this.reading("tds_out"), low = this.lowestFilter();
-    const parts = [];
-    if (tdsIn.valid && tdsOut.valid) parts.push(`TDS ${tdsIn.value} → ${tdsOut.value}`);
-    if (low !== null) parts.push(`Filter ${low}%`);
-    root.querySelector(".summary").textContent = parts.join(" · ");
+    const summary = root.querySelector(".summary");
+    summary.replaceChildren();
+    if (tdsIn.valid && tdsOut.valid) summary.textContent = `TDS ${tdsIn.value} → ${tdsOut.value}`;
+    if (low !== null && low < 10) {
+      if (summary.textContent) summary.append(document.createTextNode(" · "));
+      const warning = document.createElement("span");
+      warning.className = "filter-warning";
+      warning.textContent = `Filter ${low}%`;
+      summary.append(warning);
+    }
 
     for (const [key] of waterPurifierControls) {
       const state = this.state(key)?.state;
@@ -199,9 +207,10 @@ class WaterPurifierCard extends HTMLElement {
 
     for (const [key] of waterPurifierMetrics) {
       const row = root.querySelector(`[data-metric="${key}"]`);
-      const { value, unit } = this.reading(key);
+      const { value, unit, valid } = this.reading(key);
       row.querySelector(".value").textContent = value;
       row.querySelector(".unit").textContent = unit;
+      row.classList.toggle("unavailable", !valid);
       row.disabled = !this.state(key);
     }
 
@@ -211,7 +220,8 @@ class WaterPurifierCard extends HTMLElement {
       row.querySelector(".value").textContent = life.value;
       row.querySelector(".unit").textContent = life.unit;
       row.querySelector(".days").textContent = days.valid ? `${days.value} ${days.unit}`.trim() : "";
-      row.classList.toggle("low", life.valid && Number(this.state(`filter_${id}_life`).state) <= 10);
+      row.querySelector(".separator").hidden = !days.valid;
+      row.classList.toggle("low", life.valid && Number(this.state(`filter_${id}_life`).state) < 10);
       row.disabled = !this.state(`filter_${id}_life`);
     }
 
@@ -222,32 +232,55 @@ class WaterPurifierCard extends HTMLElement {
 
   render() {
     const name = this.config.name || "Water Purifier";
-    this.shadowRoot.innerHTML = `<style>:host{display:block;font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);letter-spacing:0;color:var(--primary-text-color,#222)}*{box-sizing:border-box}button,input,select{font:inherit}button{color:inherit;cursor:pointer;border:0;background:none}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}button:disabled{cursor:default}.entry{display:flex;align-items:center;gap:12px;width:100%;height:66px;padding:8px 12px;text-align:left;min-width:0;border:1px solid var(--ha-card-border-color,var(--divider-color,#ddd));border-radius:8px;background:var(--ha-card-background,var(--card-background-color,#fff))}.entry .identity{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;text-align:left}.shield{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;color:var(--state-icon-color,#999)}.shield ha-icon{--mdc-icon-size:28px}.shield.active{color:var(--info-color,var(--primary-color,#039be5))}.shield.fault{color:var(--error-color,#c62828)}.info{min-width:0;flex:1}.name{font-size:14px;line-height:16px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{font-size:12px;line-height:15px;color:var(--secondary-text-color,#777)}.summary{display:block;font-size:10px;line-height:13px;color:var(--secondary-text-color,#777);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}dialog{width:380px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid var(--divider-color,#ddd);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222)}dialog::backdrop{background:#0006}header{display:flex;gap:8px;align-items:center;margin-bottom:12px;min-width:0}.title{font-size:16px;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere}.close,.more-info{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--secondary-background-color,#eee)}h3{margin:12px 0 4px;font-size:12px;font-weight:500;text-transform:uppercase;color:var(--secondary-text-color,#777)}.control,.select-row{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid var(--divider-color,#eee);font-size:14px}.control{cursor:pointer}.control-name{flex:1;min-width:0;overflow-wrap:anywhere}.control-state{font-size:11px;color:var(--secondary-text-color,#777)}select{max-width:50%;padding:6px 8px;border:1px solid var(--divider-color,#ddd);border-radius:6px;background:var(--card-background-color,#fff);color:inherit}select:disabled{opacity:.45}input[role=switch]{appearance:none;position:relative;flex-shrink:0;width:36px;height:20px;border-radius:10px;background:var(--disabled-color,#aaa);margin:0;cursor:pointer;transition:background .15s}input[role=switch]:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;border-radius:50%;background:#fff;transition:transform .15s}input[role=switch]:checked{background:var(--primary-color,#03a9f4)}input[role=switch]:checked:before{transform:translateX(16px)}input[role=switch]:disabled{opacity:.45;cursor:default}.metric,.filter{display:flex;align-items:baseline;gap:12px;justify-content:space-between;width:100%;padding:7px 0;text-align:left;font-size:12px}.metric-label{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--secondary-text-color,#777)}.reading{font-size:13px;text-align:right;overflow-wrap:anywhere;max-width:55%}.unit,.days{font-size:11px;color:var(--secondary-text-color,#777)}.filter{display:grid;grid-template-columns:72px 1fr 104px;align-items:center}.filter .reading{max-width:none;white-space:nowrap}.bar{height:6px;border-radius:3px;background:var(--secondary-background-color,#eee);overflow:hidden}.bar span{display:block;height:100%;background:var(--success-color,#388e3c)}.filter.low .bar span{background:var(--error-color,#c62828)}footer{display:flex;justify-content:flex-end;margin-top:8px}[role=alert]{color:var(--error-color,#c62828);font-size:12px;overflow-wrap:anywhere;margin-top:12px}[hidden]{display:none!important}</style><button class="entry identity" aria-haspopup="dialog"><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="info"><span class="name"></span><span class="status"></span><span class="summary"></span></span></button><dialog><header><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="title"></span><button class="close" title="Close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header><h3>Filters</h3><div class="filters"></div><h3>Settings</h3><div class="controls" role="group" aria-label="Settings"></div><div class="selects"></div><h3>Readings</h3><div class="metrics"></div><div role="alert" hidden></div><footer><button class="more-info" title="More information" aria-label="More information"><ha-icon icon="mdi:information-outline"></ha-icon></button></footer></dialog>`;
+    this.shadowRoot.innerHTML = `<style>
+      :host{display:block;font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);letter-spacing:0;color:var(--primary-text-color,#222)}
+      *{box-sizing:border-box}button,input,select{font:inherit}button{color:inherit;cursor:pointer;border:0;background:none}
+      button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
+      button:disabled{cursor:default}
+      .entry{display:flex;align-items:center;gap:12px;width:100%;height:66px;padding:8px 12px;text-align:left;min-width:0;border:1px solid var(--ha-card-border-color,var(--divider-color,#ddd));border-radius:8px;background:var(--ha-card-background,var(--card-background-color,#fff))}
+      .shield{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;color:var(--state-icon-color,#999)}.shield ha-icon{--mdc-icon-size:28px}
+      .shield.active{color:var(--info-color,var(--primary-color,#039be5))}.shield.fault{color:var(--error-color,#c62828)}
+      .info{min-width:0;flex:1}.name{font-size:14px;line-height:16px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .status{font-size:12px;line-height:16px;color:var(--secondary-text-color,#777)}
+      .summary{display:block;font-size:10px;line-height:13px;color:var(--secondary-text-color,#777);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      dialog{width:380px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid var(--divider-color,#ddd);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222)}
+      dialog::backdrop{background:#0006}header{display:flex;gap:8px;align-items:center;margin-bottom:16px;min-width:0}
+      .heading{flex:1;min-width:0}.title{display:block;font-size:16px;line-height:22px;font-weight:500;overflow-wrap:anywhere}.detail-status{display:block}
+      .close,.more-info{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--secondary-background-color,#eee)}
+      .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 0 16px}
+      .metric{display:flex;align-items:baseline;gap:12px;justify-content:space-between;width:100%;padding:7px 0;text-align:left;font-size:12px;min-width:0}
+      .metric-label{min-width:0;overflow-wrap:anywhere;color:var(--secondary-text-color,#777)}
+      .reading{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+      .unit,.days{font-size:11px;color:var(--secondary-text-color,#777)}.unit{white-space:nowrap}
+      .metrics .metric{flex-direction:column;align-items:flex-start;gap:4px;padding:0}
+      .metrics .metric-label{font-size:11px;line-height:16px;white-space:nowrap}
+      .metrics .reading{display:flex;align-items:baseline;gap:3px;max-width:100%;text-align:left}
+      .metrics .value{font-size:20px;line-height:26px;font-weight:500}.metrics .unavailable .value{font-size:12px}
+      .consumables{border-top:1px solid var(--divider-color,#eee);padding-top:12px}
+      h3{margin:0 0 4px;font-size:12px;line-height:18px;font-weight:500;color:var(--secondary-text-color,#777)}
+      .filter{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;padding:7px 0;text-align:left;font-size:12px}
+      .filter .reading{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--secondary-text-color,#777);white-space:nowrap}
+      .filter-life{display:inline-flex;align-items:baseline;gap:1px}.filter-life .unit{color:inherit}.filter .separator{color:var(--secondary-text-color,#777)}
+      .filter.low .filter-life,.filter-warning{color:var(--warning-color,#ff9800)}
+      details{border-top:1px solid var(--divider-color,#eee);margin-top:8px}summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:500}
+      .control,.select-row{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid var(--divider-color,#eee);font-size:14px}.control{cursor:pointer}
+      .control-name{flex:1;min-width:0;overflow-wrap:anywhere}.control-state{font-size:11px;color:var(--secondary-text-color,#777)}
+      select{max-width:50%;padding:6px 8px;border:1px solid var(--divider-color,#ddd);border-radius:6px;background:var(--card-background-color,#fff);color:inherit}select:disabled{opacity:.45}
+      input[role=switch]{appearance:none;position:relative;flex-shrink:0;width:36px;height:20px;border-radius:10px;background:var(--disabled-color,#aaa);margin:0;cursor:pointer;transition:background .15s}
+      input[role=switch]:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;border-radius:50%;background:#fff;transition:transform .15s}
+      input[role=switch]:checked{background:var(--primary-color,#03a9f4)}input[role=switch]:checked:before{transform:translateX(16px)}input[role=switch]:disabled{opacity:.45;cursor:default}
+      footer{display:flex;justify-content:flex-end;margin-top:8px}[role=alert]{color:var(--error-color,#c62828);font-size:12px;overflow-wrap:anywhere;margin-top:12px}[hidden]{display:none!important}
+    </style>
+    <button class="entry identity" aria-haspopup="dialog"><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="info"><span class="name"></span><span class="status"></span><span class="summary"></span></span></button>
+    <dialog>
+      <header><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="heading"><span class="title"></span><span class="status detail-status"></span></span><button class="close" title="Close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
+      <div class="metrics" role="group" aria-label="Water quality"></div>
+      <section class="consumables"><h3>Filters</h3><div class="filters"></div></section>
+      <details class="settings"><summary>Settings</summary><div class="controls" role="group" aria-label="Settings"></div><div class="selects"></div></details>
+      <details class="usage"><summary>Usage details</summary></details>
+      <div role="alert" hidden></div><footer><button class="more-info" title="More information" aria-label="More information"><ha-icon icon="mdi:information-outline"></ha-icon></button></footer>
+    </dialog>`;
     const root = this.shadowRoot, dialog = root.querySelector("dialog");
-    const controls = root.querySelector(".controls");
-    controls.previousElementSibling.remove();
-    const settings = document.createElement("details");
-    settings.className = "settings";
-    settings.innerHTML = "<summary>Settings</summary>";
-    settings.append(controls, root.querySelector(".selects"));
-    root.querySelector(".metrics").after(settings);
-    const usage = document.createElement("details");
-    usage.className = "usage";
-    usage.innerHTML = "<summary>Usage details</summary>";
-    settings.after(usage);
-    const disclosureStyle = document.createElement("style");
-    disclosureStyle.textContent = `
-      details{border-top:1px solid var(--divider-color,#eee);margin-top:12px}
-      summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:500}
-      summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
-      .reading{font-variant-numeric:tabular-nums}
-      .metric .reading{display:grid;grid-template-columns:9ch 4ch;gap:4px;max-width:none;flex-shrink:0;align-items:baseline}
-      .filter{grid-template-columns:minmax(0,1fr) auto}
-      .filter .reading{display:grid;grid-template-columns:9ch 2ch 8ch;gap:4px;align-items:baseline}
-      .reading .unit{text-align:left;white-space:nowrap}
-      .filter.low .reading{color:var(--error-color,#c62828)}
-    `;
-    root.append(disclosureStyle);
     for (const selector of [".name", ".title"]) {
       const el = root.querySelector(selector);
       el.textContent = name;
@@ -262,7 +295,7 @@ class WaterPurifierCard extends HTMLElement {
       const row = document.createElement("button");
       row.className = "filter";
       row.dataset.filter = id;
-      row.innerHTML = `<span class="metric-label">${label}</span><span class="reading"><span class="value"></span><span class="unit"></span> <span class="days"></span></span>`;
+      row.innerHTML = `<span class="metric-label">${label}</span><span class="reading"><span class="filter-life"><span class="value"></span><span class="unit"></span></span><span class="separator"> · </span><span class="days"></span></span>`;
       row.onclick = () => this.moreInfo(`filter_${id}_life`);
       root.querySelector(".filters").append(row);
     }

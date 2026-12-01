@@ -34,11 +34,11 @@ test("registers and summarises status, TDS and lowest filter", () => {
   assert.ok(window.customCards.some(c => c.type === "water-purifier-card"));
   assert.equal(card.getCardSize(), 1);
   assert.equal(card.shadowRoot.querySelector(".status").textContent, "Standby");
-  assert.match(card.shadowRoot.querySelector(".summary").textContent, /TDS 201 → 20 · Filter 100%/);
+  assert.equal(card.shadowRoot.querySelector(".summary").textContent, "TDS 201 → 20");
   assert.equal(card.shadowRoot.querySelectorAll('input[role="switch"]').length, 6);
   assert.equal(card.shadowRoot.querySelectorAll(".filter").length, 3);
   assert.equal(card.shadowRoot.querySelectorAll(".filter .bar").length, 0);
-  assert.match(card.shadowRoot.querySelector('[data-filter="ro200g"]').textContent, /100% 730 d/);
+  assert.match(card.shadowRoot.querySelector('[data-filter="ro200g"]').textContent, /100% · 730 d/);
   assert.equal(calls.length, 0);
 });
 
@@ -64,9 +64,31 @@ test("keeps switches and usage behind closed disclosures", () => {
   assert.equal(settings.querySelectorAll('input[role="switch"]').length, 6);
   assert.equal(settings.querySelectorAll('select').length, 3);
   assert.deepEqual([...root.querySelectorAll('.metrics [data-metric]')].map(row => row.dataset.metric),
-    ['temperature', 'tds_in', 'tds_out']);
+    ['tds_out', 'tds_in', 'temperature']);
   assert.equal(usage.querySelectorAll('[data-metric]').length, 6);
   assert.equal(calls.length, 0);
+});
+
+test("puts primary water readings before neutral consumables", () => {
+  const { card, calls } = setup();
+  const root = card.shadowRoot;
+  assert.ok(root.querySelector('.metrics').compareDocumentPosition(root.querySelector('.filters')) & 4);
+  assert.deepEqual([...root.querySelectorAll('.metrics .metric-label')].map(n => n.textContent),
+    ['Purified TDS', 'Tap TDS', 'Temperature']);
+  assert.equal(root.querySelector('.detail-status').textContent, 'Standby');
+  assert.equal(root.querySelectorAll('.filter.low').length, 0);
+  assert.equal(calls.length, 0);
+});
+
+test("warns only below ten percent and clears stale filter warnings", () => {
+  const { card, hass, set } = setup();
+  const root = card.shadowRoot;
+  for (const [value, warning] of [['9.99', true], ['10', false], ['0', true], ['100', false], ['unavailable', false]]) {
+    set(id('sensor', 'filter_life_level_p_3_1'), value, { unit_of_measurement: '%' });
+    card.hass = hass;
+    assert.equal(root.querySelector('[data-filter="ro200g"]').classList.contains('low'), warning, value);
+    assert.equal(Boolean(root.querySelector('.filter-warning')), warning, value);
+  }
 });
 
 test("shows English option labels but keeps raw option values", () => {

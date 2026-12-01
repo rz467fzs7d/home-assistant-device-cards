@@ -37,23 +37,47 @@ try {
         const root = card.shadowRoot;
         const edges = selector => [...root.querySelectorAll(selector)].map(n => {
           const r = n.getBoundingClientRect();
-          return { left: r.left, right: r.right };
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
         });
         return {
-          readings: edges('.metrics .value'), units: edges('.metrics .unit'),
-          filters: edges('.filter .value'), days: edges('.filter .days'),
+          readings: edges('.metrics .value'), metrics: edges('.metrics .metric'),
+          filters: edges('.filters'), days: edges('.filter .days'),
         };
       });
-      for (const key of ['readings', 'filters', 'days']) {
-        assert.ok(Math.max(...columns[key].map(r => r.right)) - Math.min(...columns[key].map(r => r.right)) < 1,
-          `${key} values must share a right-aligned column`);
-      }
-      assert.ok(Math.max(...columns.units.map(r => r.left)) - Math.min(...columns.units.map(r => r.left)) < 1,
-        'reading units must share a fixed column');
+      assert.equal(columns.metrics.length, 3);
+      assert.ok(Math.max(...columns.metrics.map(r => r.width)) - Math.min(...columns.metrics.map(r => r.width)) < 1);
+      assert.ok(Math.max(...columns.readings.map(r => r.top)) - Math.min(...columns.readings.map(r => r.top)) < 1);
+      assert.ok(columns.filters[0].top > Math.max(...columns.metrics.map(r => r.bottom)));
+      assert.ok(Math.max(...columns.days.map(r => r.right)) - Math.min(...columns.days.map(r => r.right)) < 1);
+      assert.equal(await page.locator('water-purifier-card .metrics .metric').evaluateAll(nodes =>
+        nodes.every(n => n.scrollWidth <= n.clientWidth)), true);
       assert.equal(await page.locator('water-purifier-card .metrics .unit').evaluateAll(nodes =>
         nodes.every(n => getComputedStyle(n).whiteSpace === 'nowrap')), true,
         'units must never wrap under the HA theme font');
       await page.screenshot({ path: `test-results/water-purifier-dialog-${width}-${dark}.png` });
+      const normalColor = await page.locator('water-purifier-card [data-filter="ro200g"] .filter-life').evaluate(n => getComputedStyle(n).color);
+      const waterColor = await page.locator('water-purifier-card .metrics .value').first().evaluate(n => getComputedStyle(n).color);
+      for (const [value, low] of [['10', false], ['9', true], ['100', false]]) {
+        await page.evaluate(value => {
+          window.hass.states['sensor.yunmi_cn_974468984_lx21_filter_life_level_p_3_1'].state = value;
+          document.querySelector('water-purifier-card').hass = window.hass;
+        }, value);
+        const color = await page.locator('water-purifier-card [data-filter="ro200g"] .filter-life').evaluate(n => getComputedStyle(n).color);
+        assert.equal(color !== normalColor, low);
+        assert.equal(await page.locator('water-purifier-card .metrics .value').first().evaluate(n => getComputedStyle(n).color), waterColor);
+        if (low) await page.screenshot({ path: `test-results/water-purifier-low-filter-${width}-${dark}.png` });
+      }
+      await page.evaluate(() => {
+        window.hass.states['sensor.yunmi_cn_974468984_lx21_tds_in_p_4_1'].state = 'unavailable';
+        document.querySelector('water-purifier-card').hass = window.hass;
+      });
+      assert.equal(await page.locator('water-purifier-card .metrics .metric').evaluateAll(nodes =>
+        nodes.every(n => n.scrollWidth <= n.clientWidth)), true);
+      await page.evaluate(() => {
+        window.hass.states['sensor.yunmi_cn_974468984_lx21_tds_in_p_4_1'].state = '201';
+        document.querySelector('water-purifier-card').hass = window.hass;
+      });
+      assert.deepEqual(await page.evaluate(() => window.calls), []);
       const settings = page.locator('water-purifier-card details.settings');
       const usage = page.locator('water-purifier-card details.usage');
       assert.equal(await settings.evaluate(n => n.open), false);
