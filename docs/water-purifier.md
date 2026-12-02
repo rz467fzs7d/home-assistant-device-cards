@@ -8,6 +8,10 @@ tile summary, while a low filter gets a warning-colored summary fragment.
 Settings and usage details start collapsed so occasional controls do not crowd
 the daily readings. Unknown readings never become zero.
 
+The icon is neutral while standing by, unavailable or unrecognized; only the
+reported purifying state activates it. Faults take priority over active color.
+Being online alone never activates the icon.
+
 Expand **Settings** for the existing six switches and three mode selectors.
 Expand **Usage details** for current and total water volumes and durations.
 Collapsing either section does not change device state or entity bindings.

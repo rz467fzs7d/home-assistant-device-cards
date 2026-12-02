@@ -47,7 +47,7 @@ const rows = [
   [[...sensors, ...waterPurifierMetrics, ...filterSensors], "sensor"],
 ];
 
-const statusNames = { 待机中: "Standby" };
+const statusNames = { 待机中: "Standby", 制水中: "Purifying" };
 const optionNames = { 水质优先: "Quality First", 默认模式: "Default", 节水优先: "Water Saving" };
 const missing = ["unavailable", "unknown", "", undefined];
 const units = Object.fromEntries(rows.flatMap(([list]) => list.map(([key, , , unit]) => [key, unit])));
@@ -152,11 +152,12 @@ class WaterPurifierCard extends HTMLElement {
     if (!this.config || !this.shadowRoot) return;
     const root = this.shadowRoot;
     const status = this.text("status");
+    const purifying = status.trim().toLowerCase() === "purifying";
     const fault = this.state("fault")?.state;
     const faulty = this.available("fault") && Number(fault) !== 0;
     root.querySelectorAll(".status").forEach((node) => { node.textContent = faulty ? `${status} · Fault ${fault}` : status; });
     root.querySelectorAll(".shield").forEach(node => {
-      node.classList.toggle("active", this.available("status") && !faulty);
+      node.classList.toggle("active", purifying && !faulty);
       node.classList.toggle("fault", faulty);
     });
 
@@ -238,7 +239,7 @@ class WaterPurifierCard extends HTMLElement {
       button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
       button:disabled{cursor:default}
       .entry{display:flex;align-items:center;gap:12px;width:100%;height:66px;padding:8px 12px;text-align:left;min-width:0;border:1px solid var(--ha-card-border-color,var(--divider-color,#ddd));border-radius:8px;background:var(--ha-card-background,var(--card-background-color,#fff))}
-      .shield{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;color:var(--state-icon-color,#999)}.shield ha-icon{--mdc-icon-size:28px}
+      .shield{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;color:var(--state-inactive-color,#999)}.shield ha-icon{--mdc-icon-size:28px}
       .shield.active{color:var(--info-color,var(--primary-color,#039be5))}.shield.fault{color:var(--error-color,#c62828)}
       .info{min-width:0;flex:1}.name{font-size:14px;line-height:16px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .status{font-size:12px;line-height:16px;color:var(--secondary-text-color,#777)}

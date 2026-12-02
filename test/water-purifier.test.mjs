@@ -80,6 +80,27 @@ test("puts primary water readings before neutral consumables", () => {
   assert.equal(calls.length, 0);
 });
 
+test("icon color reflects purifying rather than availability", () => {
+  const { card, hass, set, calls } = setup();
+  for (const [state, active] of [['待机中', false], ['制水中', true], ['Purifying', true],
+    ['unavailable', false], ['unknown', false], ['unrecognized', false]]) {
+    set(id('sensor', 'status_p_2_3'), state);
+    card.hass = hass;
+    for (const icon of card.shadowRoot.querySelectorAll('.shield')) {
+      assert.equal(icon.classList.contains('active'), active, state);
+      assert.equal(icon.classList.contains('fault'), false, state);
+    }
+  }
+  set(id('sensor', 'status_p_2_3'), '制水中');
+  set(id('sensor', 'fault_p_2_1'), '3');
+  card.hass = hass;
+  for (const icon of card.shadowRoot.querySelectorAll('.shield')) {
+    assert.equal(icon.classList.contains('active'), false);
+    assert.equal(icon.classList.contains('fault'), true);
+  }
+  assert.equal(calls.length, 0);
+});
+
 test("warns only below ten percent and clears stale filter warnings", () => {
   const { card, hass, set } = setup();
   const root = card.shadowRoot;

@@ -57,6 +57,17 @@ try {
       await page.screenshot({ path: `test-results/water-purifier-dialog-${width}-${dark}.png` });
       const normalColor = await page.locator('water-purifier-card [data-filter="ro200g"] .filter-life').evaluate(n => getComputedStyle(n).color);
       const waterColor = await page.locator('water-purifier-card .metrics .value').first().evaluate(n => getComputedStyle(n).color);
+      const idleIconColor = await page.locator('water-purifier-card .shield').first().evaluate(n => getComputedStyle(n).color);
+      for (const [state, active] of [['制水中', true], ['unavailable', false], ['待机中', false]]) {
+        await page.evaluate(state => {
+          window.hass.states['sensor.yunmi_cn_974468984_lx21_status_p_2_3'].state = state;
+          document.querySelector('water-purifier-card').hass = window.hass;
+        }, state);
+        assert.equal(await page.locator('water-purifier-card .shield').evaluateAll(nodes =>
+          nodes.every(n => n.classList.contains('active'))), active);
+        const color = await page.locator('water-purifier-card .shield').first().evaluate(n => getComputedStyle(n).color);
+        assert.equal(color !== idleIconColor, active);
+      }
       for (const [value, low] of [['10', false], ['9', true], ['100', false]]) {
         await page.evaluate(value => {
           window.hass.states['sensor.yunmi_cn_974468984_lx21_filter_life_level_p_3_1'].state = value;
