@@ -52,10 +52,10 @@ use a versioned allowlisted JSON record: `v: 1`, stable `id`, Unix `ts`, `kind`
 Malformed entries and entries outside the selected source-timezone date are ignored.
 
 An observation marked `correction: combined_weight` retains its measured combined
-weight but excludes it from daily weight ranges. The per-pet overview is recomputed
-only when all today's visits are present and reconcile with either the source's raw
-or corrected pet counts. This avoids double correction after a cloud-side manual
-reassignment. Partial archives do not fabricate or silently change source totals.
+weight but excludes it from daily weight ranges. With a calendar configured,
+Overview and History count the same deduplicated visit records, including
+unidentified ones. The independent PETKIT counts are used only to flag an
+incomplete archive, never as fallback display counts.
 Calendar lookup errors are visible, and changing dates cannot display an older
 request's response under the new date. Without `calendar_entity`, behavior is unchanged.
 

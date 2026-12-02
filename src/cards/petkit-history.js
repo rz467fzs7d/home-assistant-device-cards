@@ -52,17 +52,26 @@ export function calendarRecords(events, date, zone) {
 }
 
 export function correctedVisits(source, rows) {
+  if (!Array.isArray(rows)) return {
+    pets: source.pets.map(p => ({ ...p, count: null })), total: null,
+    unidentified: null, complete: false, history_complete: false,
+  };
   const visits = rows.filter(row => row.kind === 'visit');
-  if (!source.complete || visits.length !== source.total) return { ...source, history_complete: false };
+  const pets = new Map(source.pets.map(p => [p.id, p]));
+  for (const row of visits) {
+    if (row.pet_id && !pets.has(row.pet_id)) pets.set(row.pet_id, { id: row.pet_id, name: row.pet_name });
+  }
   const count = key => {
-    const result = Object.fromEntries(source.pets.map(p => [p.id, 0]));
+    const result = Object.fromEntries([...pets.keys()].map(id => [id, 0]));
     result.unidentified = 0;
     for (const row of visits) result[Object.hasOwn(result, row[key]) ? row[key] : 'unidentified']++;
     return result;
   };
   const raw = count('raw_pet_id'), effective = count('pet_id');
-  const matches = values => source.pets.every(p => values[p.id] === p.count) && values.unidentified === source.unidentified;
-  if (!matches(raw) && !matches(effective)) return { ...source, history_complete: false };
-  return { ...source, history_complete: true, corrected: visits.filter(row => row.correction).length,
-    unidentified: effective.unidentified, pets: source.pets.map(p => ({ ...p, count: effective[p.id] })) };
+  const matches = values => [...pets.values()].every(p => (p.count ?? 0) === values[p.id])
+    && values.unidentified === source.unidentified;
+  return { total: visits.length, complete: true,
+    history_complete: source.complete && visits.length === source.total && (matches(raw) || matches(effective)),
+    corrected: visits.filter(row => row.correction).length, unidentified: effective.unidentified,
+    pets: [...pets.values()].map(p => ({ ...p, count: effective[p.id] })) };
 }

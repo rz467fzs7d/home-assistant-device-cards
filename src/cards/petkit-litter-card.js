@@ -44,10 +44,21 @@ class PetkitLitterCard extends HTMLElement {
   }
   connectedCallback() { this.clock = setInterval(() => {
     this.update();
-    if (this.shadowRoot?.querySelector('dialog')?.open && this.config?.calendar_entity) this.loadHistory(this.historyDate || this.today(), true);
+    if (!this.config?.calendar_entity) return;
+    const today = this.today();
+    this.loadHistory(today, true);
+    if (this.view === 'history' && this.historyDate && this.historyDate !== today
+        && this.shadowRoot?.querySelector('dialog')?.open) this.loadHistory(this.historyDate, true);
   }, 30000); }
   disconnectedCallback() { clearInterval(this.clock); clearTimeout(this.readbackTimer); this.clearWeightChart(); }
-  set hass(value) { this._hass = value; this.update(); }
+  set hass(value) {
+    const first = !this._hass;
+    this._hass = value; this.update();
+    if (this.config?.calendar_entity && this._hass?.callApi) {
+      const today = this.today();
+      if (first || !this.historyCache.has(today)) this.loadHistory(today);
+    }
+  }
   getCardSize() { return 1; }
   getGridOptions() { return { columns: 12, rows: 1, min_columns: 3 }; }
   entity(key) {
@@ -126,7 +137,6 @@ class PetkitLitterCard extends HTMLElement {
   async loadHistory(day, force = false) {
     if (!this.config.calendar_entity) return;
     try { shiftDate(day, 0); if (day > this.today()) return; } catch { return; }
-    this.historyDate = day;
     const cached = this.historyCache.get(day);
     if (cached?.loading || (cached?.rows && !force && Date.now() - cached.loadedAt < 30000)) { this.update(); return; }
     const generation = this.generation;
@@ -140,6 +150,11 @@ class PetkitLitterCard extends HTMLElement {
       entry.rows = calendarRecords(result, day, this.zone()); entry.loadedAt = Date.now();
     } catch (error) { if (generation === this.generation) entry.error = error?.message || 'Calendar could not be loaded'; }
     finally { if (generation === this.generation) { entry.loading = false; this.update(); } }
+  }
+  selectHistoryDate(day) {
+    try { shiftDate(day, 0); if (day > this.today()) return; } catch { return; }
+    this.historyDate = day;
+    return this.loadHistory(day);
   }
   setView(view) {
     if (!['overview', 'history', 'weight'].includes(view)) return;
@@ -221,7 +236,11 @@ class PetkitLitterCard extends HTMLElement {
     if (input.value !== day) input.value = day;
     input.max = this.today(); root.querySelector('.next-day').disabled = day >= this.today();
     const status = root.querySelector('.timeline-status');
-    status.textContent = entry?.error || (entry?.loading ? 'Loading\u2026' : entry?.rows?.length ? '' : 'No records');
+    const source = todayVisits(this._hass?.states?.[this.config.stats_entity], this.now?.() || new Date());
+    const todayArchive = day === this.today() && Array.isArray(entry?.rows) ? correctedVisits(source, entry.rows) : null;
+    status.textContent = entry?.error || (entry?.loading && !entry.rows ? 'Loading\u2026'
+      : todayArchive && source.complete && !todayArchive.history_complete ? 'Visit records not fully synced.'
+      : entry?.rows?.length ? '' : 'No records');
     status.hidden = !status.textContent;
     const list = root.querySelector('.timeline'); list.replaceChildren();
     for (const item of entry?.rows || []) {
@@ -280,7 +299,7 @@ class PetkitLitterCard extends HTMLElement {
     for (const node of [detail, summaryStatus]) node.classList.toggle('attention', reasons.length > 0);
     const sourceVisits = todayVisits(this._hass?.states?.[this.config.stats_entity], this.now?.() || new Date());
     const archive = this.config.calendar_entity ? this.historyCache?.get(this.today()) : null;
-    const visits = archive?.rows && !archive.error ? correctedVisits(sourceVisits, archive.rows) : sourceVisits;
+    const visits = this.config.calendar_entity ? correctedVisits(sourceVisits, archive?.rows) : sourceVisits;
     root.querySelector('.today-total').textContent = String(visits.total ?? '\u2014');
     const litter = this._hass?.states?.[this.entity('litter')];
     const numeric = s => s && s.state !== '' && !['unknown', 'unavailable'].includes(s.state) && Number.isFinite(Number(s.state));
@@ -301,7 +320,13 @@ class PetkitLitterCard extends HTMLElement {
       const text = document.createElement('span'); text.textContent = pet.name; label.append(icon, text); name.append(label);
       value.textContent = String(pet.count ?? '\u2014'); row.append(name, value); body.append(row);
     }
-    root.querySelector('.stats-warning').hidden = visits.complete;
+    const warning = root.querySelector('.stats-warning');
+    warning.textContent = this.config.calendar_entity
+      ? archive?.error ? 'Visit history unavailable.'
+        : !visits.complete ? 'Loading visit history\u2026'
+        : sourceVisits.complete && !visits.history_complete ? 'Visit records not fully synced.' : ''
+      : visits.complete ? '' : "Today's pet breakdown is unavailable.";
+    warning.hidden = !warning.textContent;
     const operation = this.operation();
     for (const [slot, title] of actions.slice(0, 3)) {
       const key = operation.slot === slot ? operation.action : slot;
@@ -371,9 +396,9 @@ class PetkitLitterCard extends HTMLElement {
     for (const button of root.querySelectorAll('[data-days]')) button.onclick = () => {
       this.weightDays = Number(button.dataset.days); this.clearWeightChart(); this.update();
     };
-    root.querySelector('.history-date').onchange = event => this.loadHistory(event.target.value);
-    root.querySelector('.previous-day').onclick = () => this.loadHistory(shiftDate(this.historyDate || this.today(), -1));
-    root.querySelector('.next-day').onclick = () => this.loadHistory(shiftDate(this.historyDate || this.today(), 1));
+    root.querySelector('.history-date').onchange = event => this.selectHistoryDate(event.target.value);
+    root.querySelector('.previous-day').onclick = () => this.selectHistoryDate(shiftDate(this.historyDate || this.today(), -1));
+    root.querySelector('.next-day').onclick = () => this.selectHistoryDate(shiftDate(this.historyDate || this.today(), 1));
     root.querySelector('.litter-history').onclick = () => this.history(this.entity('litter'));
     root.querySelector('.more-info').onclick = () => this.history(this.config.entity);
     for (const [key, title, icon] of actions.slice(0, 3)) {

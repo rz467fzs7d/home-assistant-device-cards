@@ -161,15 +161,22 @@ try {
         if (method !== 'GET' || !path.startsWith('calendars/calendar.petkit_history?')) throw new Error('Unexpected calendar request');
         return path.includes('2026-11-04T16') ? rows.map(row => ({ description: JSON.stringify({ v: 1, ...row }) })) : [];
       };
+      Object.assign(hass.states['sensor.visits'].attributes, { total: 4, unidentified: 3 });
+      hass.states['sensor.visits'].state = '4';
       card.now = () => new Date('2026-11-05T04:00:00Z');
       card.setConfig({ entity: 'sensor.box_device_status', stats_entity: 'sensor.visits', calendar_entity: 'calendar.petkit_history', name: 'PURA MAX 2',
         pet_icons: { '1': 'hadc:cat-tabby', '2': 'hadc:cat-calico' } });
       card.hass = hass;
     });
     await card.locator('.entry').click();
+    assert.equal(await card.locator('.today-total').innerText(), '3');
+    assert.match(await card.locator('.pet-rows').innerText(), /Unidentified\s+2/);
+    assert.equal(await card.locator('.stats-warning').innerText(), 'Visit records not fully synced.');
     await card.getByRole('tab', { name: 'History', exact: true }).click();
     await card.locator('.timeline-row').first().waitFor();
     assert.equal(await card.locator('.timeline-row').count(), 5);
+    assert.match(await card.locator('.history-summary').innerText(), /^3 visits/);
+    assert.equal(await card.locator('.timeline-status').innerText(), 'Visit records not fully synced.');
     assert.match(await card.locator('.timeline').innerText(), /Auto-corrected/);
     assert.match(await card.locator('.timeline').innerText(), /7.5 kg/);
     assert.equal(await card.locator('.timeline-row').nth(1).locator('ha-icon').getAttribute('icon'), 'hadc:cat-tabby');

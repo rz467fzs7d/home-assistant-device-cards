@@ -258,7 +258,7 @@ test('timeline failures are visible and stale date requests do not paint the wro
   hass.callApi = () => new Promise(resolve => { finish = resolve; }); card.hass = hass;
   const first = card.loadHistory('2026-11-05');
   hass.callApi = async () => { throw new Error('Calendar unavailable'); };
-  await card.loadHistory('2026-11-04');
+  await card.selectHistoryDate('2026-11-04');
   assert.match(card.shadowRoot.querySelector('.timeline-status').textContent, /Calendar unavailable/);
   finish([]); await first;
   assert.equal(card.historyDate, '2026-11-04');

@@ -33,16 +33,25 @@ test('corrected totals reconcile with source without double-correcting a cloud r
   assert.deepEqual(correctedVisits(source, rows).pets.map(p => p.count), [1, 0]);
   const cloud = { ...source, pets: [{ id: '1', name: 'Large', count: 1 }, { id: '2', name: 'Small', count: 0 }] };
   assert.deepEqual(correctedVisits(cloud, rows).pets.map(p => p.count), [1, 0]);
-  assert.deepEqual(correctedVisits(source, []).pets.map(p => p.count), [0, 1]);
+  assert.deepEqual(correctedVisits(source, []).pets.map(p => p.count), [0, 0]);
   assert.equal(correctedVisits(source, rows).corrected, 1);
 });
 
-test('mismatched or incomplete calendars do not change source counts', async () => {
+test('archive counts remain the source of truth while cloud totals detect gaps', async () => {
   const { correctedVisits } = await history();
-  const source = { complete: true, total: 2, unidentified: 0,
-    pets: [{ id: '1', count: 0 }, { id: '2', count: 2 }] };
-  assert.deepEqual(correctedVisits(source, [{ kind: 'visit', raw_pet_id: '2', pet_id: '1' }]).pets, source.pets);
-  assert.equal(correctedVisits({ ...source, complete: false }, []).complete, false);
+  const source = { complete: true, total: 2, unidentified: 1, pets: [{ id: '1', count: 1 }] };
+  const known = { kind: 'visit', raw_pet_id: '1', pet_id: '1' };
+  const unknown = { kind: 'visit', raw_pet_id: null, pet_id: null };
+  const partial = correctedVisits(source, [known]);
+  assert.equal(partial.total, 1);
+  assert.equal(partial.unidentified, 0);
+  assert.equal(partial.history_complete, false);
+  const complete = correctedVisits(source, [known, unknown, { kind: 'cleaning' }]);
+  assert.equal(complete.total, 2);
+  assert.equal(complete.unidentified, 1);
+  assert.equal(complete.history_complete, true);
+  assert.equal(correctedVisits(source, null).total, null);
+  assert.equal(correctedVisits({ ...source, complete: false }, [unknown]).total, 1);
 });
 
 test('day bounds handle the HA timezone and DST rather than browser local time', async () => {
