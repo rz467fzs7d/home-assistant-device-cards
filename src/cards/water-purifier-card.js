@@ -243,7 +243,9 @@ class WaterPurifierCard extends HTMLElement {
       .shield.active{color:var(--info-color,var(--primary-color,#039be5))}.shield.fault{color:var(--error-color,#c62828)}
       .info{min-width:0;flex:1}.name{font-size:14px;line-height:16px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .status{font-size:12px;line-height:16px;color:var(--secondary-text-color,#777)}
-      .summary{display:block;font-size:10px;line-height:13px;color:var(--secondary-text-color,#777);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .entry-detail{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--secondary-text-color,#777)}
+      .summary{display:inline;font-size:12px;line-height:16px;color:var(--secondary-text-color,#777)}
+      .summary:not(:empty)::before{content:" · "}
       dialog{width:380px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid var(--divider-color,#ddd);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222)}
       dialog::backdrop{background:#0006}header{display:flex;gap:8px;align-items:center;margin-bottom:16px;min-width:0}
       .heading{flex:1;min-width:0}.title{display:block;font-size:16px;line-height:22px;font-weight:500;overflow-wrap:anywhere}.detail-status{display:block}
@@ -272,7 +274,7 @@ class WaterPurifierCard extends HTMLElement {
       input[role=switch]:checked{background:var(--primary-color,#03a9f4)}input[role=switch]:checked:before{transform:translateX(16px)}input[role=switch]:disabled{opacity:.45;cursor:default}
       footer{display:flex;justify-content:flex-end;margin-top:8px}[role=alert]{color:var(--error-color,#c62828);font-size:12px;overflow-wrap:anywhere;margin-top:12px}[hidden]{display:none!important}
     </style>
-    <button class="entry identity" aria-haspopup="dialog"><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="info"><span class="name"></span><span class="status"></span><span class="summary"></span></span></button>
+    <button class="entry identity" aria-haspopup="dialog"><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="info"><span class="name"></span><span class="entry-detail"><span class="status"></span><span class="summary"></span></span></span></button>
     <dialog>
       <header><span class="shield"><ha-icon icon="mdi:water-check"></ha-icon></span><span class="heading"><span class="title"></span><span class="status detail-status"></span></span><button class="close" title="Close" aria-label="Close"><ha-icon icon="mdi:close"></ha-icon></button></header>
       <div class="metrics" role="group" aria-label="Water quality"></div>

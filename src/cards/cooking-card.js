@@ -3,6 +3,25 @@ import { cookingArtCss, applianceSvg } from "./cooking-art.js";
 const valid = value => value !== undefined && !["unknown", "unavailable", ""].includes(value);
 const normalize = value => String(value || "").trim().toLowerCase();
 const decode = value => String(value).replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+// Device enums are localized upstream; translate only their presentation.
+const englishLabels = new Map([
+  ["\u5f85\u673a", "Standby"], ["\u5f85\u673a\u4e2d", "Standby"], ["\u5173\u673a", "Power Off"],
+  ["\u5de5\u4f5c\u4e2d", "Cooking"], ["\u70f9\u996a\u4e2d", "Cooking"], ["\u4fdd\u6e29\u4e2d", "Keeping Warm"],
+  ["\u9884\u7ea6\u4e2d", "Scheduled"], ["\u6682\u505c", "Paused"], ["\u6545\u969c", "Fault"], ["\u8bbe\u5907\u5f02\u5e38", "Device Fault"],
+  ["\u9884\u70ed\u4e2d", "Preheating"], ["\u70f9\u996a\u5b8c\u6210", "Cooking Finished"], ["\u9884\u70ed\u5b8c\u6210", "Preheat Finished"],
+  ["\u9884\u70ed\u6682\u505c", "Preheat Paused"], ["\u62bd\u9505\u6682\u505c", "Basket Removed"],
+  ["\u6709\u76d6\u672a\u9501\u597d", "Lid Unlocked"], ["\u65e0\u76d6/\u6709\u76d6\u5df2\u9501\u597d", "Lid Off or Locked"],
+  ["\u672a\u70f9\u996a\u65e0\u538b\u529b", "No Pressure"], ["\u5347\u6e29\u9636\u6bb5", "Heating"],
+  ["\u5347\u538b\u9636\u6bb5", "Building Pressure"], ["\u4fdd\u538b\u9636\u6bb5", "Holding Pressure"],
+  ["\u56bc\u52b2", "Firm"], ["\u9002\u4e2d", "Medium"], ["\u8f6f\u7cef", "Soft"], ["\u65e0\u53e3\u611f\u83dc\u8c31", "Not Applicable"],
+  ["\u7535\u538b\u8fc7\u9ad8", "Voltage Too High"], ["\u7535\u538b\u8fc7\u4f4e", "Voltage Too Low"], ["\u5e95\u90e8\u9ad8\u6e29", "Base Overheating"],
+  ["\u5e95\u90e8\u6e29\u63a7\u5668\u635f\u574f", "Base Thermostat Fault"], ["\u786c\u4ef6\u901a\u8baf\u6545\u969c", "Hardware Communication Fault"],
+  ["\u65e0\u6545\u969c", "No Fault"], ["\u65e0\u9519\u8bef", "No Error"], ["NTC\u65ad\u5f00", "NTC Open Circuit"], ["NTC\u77ed\u8def", "NTC Short Circuit"],
+]);
+const englishLabel = (value, fallback) => {
+  const text = decode(value).trim();
+  return englishLabels.get(text) ?? (/\p{Script=Han}/u.test(text) ? fallback : text);
+};
 const iconButton = (action, icon, label) => `<button class="control ${action}" title="${label}" aria-label="${label}"><ha-icon icon="mdi:${icon}"></ha-icon></button>`;
 
 export class CookingCard extends HTMLElement {
@@ -97,7 +116,7 @@ export class CookingCard extends HTMLElement {
   update() {
     if (!this.config || !this._hass || !this.shadowRoot) return;
     const root = this.shadowRoot;
-    const status = valid(this.state("state_entity")) ? this.state("state_entity").trim() : "Unavailable";
+    const status = valid(this.state("state_entity")) ? englishLabel(this.state("state_entity"), "Unknown Status") : "Unavailable";
     const left = Number(this.state("remaining_entity"));
     const remaining = this.active && Number.isFinite(left) && left > 0 ? `${left} Min Remaining` : "";
     root.querySelector(".summary").textContent = [this.busy || status, remaining].filter(Boolean).join(" · ");
@@ -120,11 +139,11 @@ export class CookingCard extends HTMLElement {
     for (const [key, title] of [["temperature_entity", "Temperature"], ["cover_entity", "Lid"], ["taste_entity", "Texture"], ["stage_entity", "Cooking Stage"]]) {
       if (key === "stage_entity" && !["busy", "cooking"].includes(this.status)) continue;
       const entity = this._hass.states[this.config[key]];
-      if (valid(entity?.state)) facts.push([title, `${decode(entity.state)}${entity.attributes?.unit_of_measurement ? ` ${entity.attributes.unit_of_measurement}` : ""}`]);
+      if (valid(entity?.state)) facts.push([title, `${englishLabel(entity.state, "Unknown")}${entity.attributes?.unit_of_measurement ? ` ${entity.attributes.unit_of_measurement}` : ""}`]);
     }
     const finished = this.state("finished_entity"); if (/^\d{4}-\d\d-\d\dT/.test(finished || "") && Number.isFinite(Date.parse(finished))) facts.push(["Last Finished", new Date(finished).toLocaleString()]);
     root.querySelector(".facts").replaceChildren(...facts.map(([name, value]) => { const row = document.createElement("div"); row.className = "fact"; for (const text of [name, value]) { const span = document.createElement("span"); span.textContent = text; row.append(span); } return row; }));
-    root.querySelector(".message").textContent = this.error || this.fault || "";
+    root.querySelector(".message").textContent = englishLabel(this.error || this.fault || "", "Device Error");
   }
   waitFor(predicate, signal) {
     return new Promise((resolve, reject) => {

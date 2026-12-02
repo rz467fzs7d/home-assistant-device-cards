@@ -35,6 +35,42 @@ test("trim state, hide stale remaining and stage while idle, omit recipe", () =>
   assert.equal(card.status, "power off"); assert.equal(card.shadowRoot.querySelector(".remaining").textContent, "");
   assert.doesNotMatch(card.shadowRoot.querySelector(".facts").textContent, /Recipe|烤蜜薯/); assert.doesNotMatch(card.shadowRoot.querySelector(".facts").textContent, /保压/);
 });
+test("local Xiaomi states render in English without modifying the control state", () => {
+  const cases = [
+    ["pressure-cooker", [
+      ["\u5f85\u673a\u4e2d", "Standby"], ["\u5de5\u4f5c\u4e2d", "Cooking"], ["\u4fdd\u6e29\u4e2d", "Keeping Warm"],
+      ["\u9884\u7ea6\u4e2d", "Scheduled"], ["\u6545\u969c", "Fault"],
+    ]],
+    ["air-fryer", [
+      ["\u5173\u673a", "Power Off"], ["\u5f85\u673a", "Standby"], ["\u6682\u505c", "Paused"],
+      ["\u9884\u7ea6\u4e2d", "Scheduled"], ["\u70f9\u996a\u4e2d", "Cooking"], ["\u9884\u70ed\u4e2d", "Preheating"],
+      ["\u70f9\u996a\u5b8c\u6210", "Cooking Finished"], ["\u9884\u70ed\u5b8c\u6210", "Preheat Finished"],
+      ["\u9884\u70ed\u6682\u505c", "Preheat Paused"], ["\u62bd\u9505\u6682\u505c", "Basket Removed"],
+    ]],
+  ];
+  for (const [kind, states] of cases) {
+    const { card, calls, state } = setup(kind);
+    for (const [raw, label] of [...states, ["\u65b0\u72b6\u6001", "Unknown Status"], ["unavailable", "Unavailable"]]) {
+      state(raw);
+      assert.equal(card.status, raw);
+      assert.equal(card.shadowRoot.querySelector(".summary").textContent, label);
+      assert.equal(card.shadowRoot.querySelector(".status").textContent, label);
+    }
+    assert.equal(calls.length, 0);
+  }
+});
+test("localized appliance details and fault messages render in English", () => {
+  const { card, hass } = setup("pressure-cooker", "Busy");
+  card.setConfig({ ...card.config, taste_entity: "sensor.taste" });
+  hass.states["sensor.taste"] = { state: "\\u8f6f\\u7cef" };
+  hass.states["sensor.fault"].state = "NTC\u65ad\u5f00";
+  card.hass = hass;
+  const root = card.shadowRoot;
+  assert.deepEqual([...root.querySelectorAll(".fact span:last-child")].map(span => span.textContent),
+    ["Lid Off or Locked", "Soft", "Holding Pressure"]);
+  assert.equal(root.querySelector(".message").textContent, "NTC Open Circuit");
+  assert.equal(card.fault, "NTC\u65ad\u5f00");
+});
 test("MAF01 Start sends all seven parameters together and requires Cooking readback", async () => {
   const { card, hass, calls, state } = setup();
   hass.states["notify.start"].attributes = { "action params": "[recipe-id(str), recipe-name(str), work-time(int), work-temp(int), appoint-time(int), food-quanty(int), preheat-switch(int)]" };
@@ -68,7 +104,7 @@ test("pressure cooker uses exact mode array and original lid state", async () =>
   card.shadowRoot.querySelector("select").value = "6";
   hass.callService = async (...args) => { calls.push(args); state("Busy"); };
   await card.operate("start"); assert.deepEqual(JSON.parse(JSON.stringify(calls)), [["notify", "send_message", { entity_id: "notify.start", message: "[6]" }]]);
-  assert.match(card.shadowRoot.querySelector(".facts").textContent, /无盖\/有盖已锁好/);
+  assert.match(card.shadowRoot.querySelector(".facts").textContent, /Lid Off or Locked/);
   state("Idle"); hass.states["sensor.cover"].state = "有盖未锁好"; card.hass = hass; assert.equal(card.can("start"), false);
 });
 test("fault, unavailable status and rejected confirmation cannot start", async () => {

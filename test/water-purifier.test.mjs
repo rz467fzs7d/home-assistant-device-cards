@@ -35,6 +35,10 @@ test("registers and summarises status, TDS and lowest filter", () => {
   assert.equal(card.getCardSize(), 1);
   assert.equal(card.shadowRoot.querySelector(".status").textContent, "Standby");
   assert.equal(card.shadowRoot.querySelector(".summary").textContent, "TDS 201 → 20");
+  assert.equal(card.shadowRoot.querySelector('.entry .status').parentElement,
+    card.shadowRoot.querySelector('.entry-detail'));
+  assert.equal(card.shadowRoot.querySelector('.entry .summary').parentElement,
+    card.shadowRoot.querySelector('.entry-detail'));
   assert.equal(card.shadowRoot.querySelectorAll('input[role="switch"]').length, 6);
   assert.equal(card.shadowRoot.querySelectorAll(".filter").length, 3);
   assert.equal(card.shadowRoot.querySelectorAll(".filter .bar").length, 0);

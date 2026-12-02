@@ -28,6 +28,14 @@ try {
         document.querySelector("main").append(card);
       });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      const entryLines = await page.locator('water-purifier-card').evaluate(card => {
+        const root = card.shadowRoot;
+        const status = root.querySelector('.entry .status').getBoundingClientRect();
+        const tds = root.querySelector('.entry .summary').getBoundingClientRect();
+        return { statusTop: status.top, tdsTop: tds.top, height: root.querySelector('.entry').getBoundingClientRect().height };
+      });
+      assert.ok(Math.abs(entryLines.statusTop - entryLines.tdsTop) < 1, 'status and TDS must share the second line');
+      assert.equal(entryLines.height, 66);
       await page.locator("water-purifier-card").screenshot({ path: `test-results/water-purifier-tile-${width}-${dark}.png` });
       await page.locator("water-purifier-card .entry").click();
       const dialog = page.locator("water-purifier-card dialog");

@@ -12,6 +12,9 @@ The icon is neutral while standing by, unavailable or unrecognized; only the
 reported purifying state activates it. Faults take priority over active color.
 Being online alone never activates the icon.
 
+The tile stays two lines: name, then status followed by TDS on the same line.
+Its detail view retains the separate primary readings and consumables list.
+
 Expand **Settings** for the existing six switches and three mode selectors.
 Expand **Usage details** for current and total water volumes and durations.
 Collapsing either section does not change device state or entity bindings.
